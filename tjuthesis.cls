@@ -40,10 +40,12 @@
 
 \iftju@bachelor
   \iftju@professional
-    \ClassWarningNoLine{tjuthesis}{Option 'professional' is ignored for bachelor}
+    \ClassWarningNoLine{tjuthesis}{Option 'professional' is ignored for bachelor}%
+    \tju@professionalfalse
   \fi
   \iftju@print
-    \ClassWarningNoLine{tjuthesis}{Option 'print' is ignored for bachelor}
+    \ClassWarningNoLine{tjuthesis}{Option 'print' is ignored for bachelor}%
+    \tju@printfalse
   \fi
 \fi
 
@@ -175,8 +177,15 @@
     doi=false
   ]{biblatex}
 \fi
-\renewcommand*{\bibfont}{\normalfont\zihao{-4}\setlength{\baselineskip}{17bp}}
-\setlength{\bibitemsep}{3bp}
+\iftju@bachelor
+  % 本科参考文献样式与正文相同：小四号，固定行距 20bp
+  \renewcommand*{\bibfont}{\normalfont\zihao{-4}\setlength{\baselineskip}{20bp}}
+  \setlength{\bibitemsep}{0pt}
+\else
+  % 硕博参考文献：固定行距 17bp，段前 3bp
+  \renewcommand*{\bibfont}{\normalfont\zihao{-4}\setlength{\baselineskip}{17bp}}
+  \setlength{\bibitemsep}{3bp}
+\fi
 \iftju@bachelor\else
   % 硕士/博士使用的 GB/T 7714-2005 样例中会议文献为“[C]. 论文集”
   \renewbibmacro*{in:}{\printtext{\addperiod\addspace}}
@@ -424,7 +433,7 @@
   \g@addto@macro\tju@committeerows{\textbf{#1} & #2 & #3 & #4 \\ \hline}%
 }
 
-\newcommand{\tjudeclare}{\underline{\textbf{\songti\zihao{4} 天津大学}}}
+\newcommand{\tjudeclare}{\underline{\textbf{\kaishu\zihao{4} 天津大学}}}
 
 % ---------------------------------------------------------------------------
 % 封面/扉页
@@ -624,8 +633,10 @@
 % ---------------------------------------------------------------------------
 \newenvironment{cnabstract}[1]{%
   \gdef\tju@cnkeywords{#1}%
-  \chapter*{\songti\zihao{2}\bfseries 摘\quad 要}%
-  \phantomsection\addcontentsline{toc}{chapter}{摘\quad 要}%
+  \begingroup
+    \ctexset{chapter={beforeskip=0pt, afterskip=18pt}}%
+    \chapter*{\songti\zihao{2}\bfseries 摘\quad 要}%
+  \endgroup
   \markboth{摘\quad 要}{摘\quad 要}%
 }{%
   \par\vspace{\baselineskip}%
@@ -634,8 +645,10 @@
 
 \newenvironment{enabstract}[1]{%
   \gdef\tju@enkeywords{#1}%
-  \chapter*{\normalfont\zihao{2}\bfseries ABSTRACT}%
-  \phantomsection\addcontentsline{toc}{chapter}{ABSTRACT}%
+  \begingroup
+    \ctexset{chapter={beforeskip=0pt, afterskip=18pt}}%
+    \chapter*{\normalfont\zihao{2}\bfseries ABSTRACT}%
+  \endgroup
   \markboth{ABSTRACT}{ABSTRACT}%
 }{%
   \par\vspace{\baselineskip}%
