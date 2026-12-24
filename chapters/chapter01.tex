@@ -1,63 +1,74 @@
-\section{前言以及所有}
+\section{研究背景与意义}
 
-天津大学作为一所985高校居然没有自己的模板，真的有点离谱。
+天津大学作为一所综合性研究型大学，对学位论文的排版格式有统一而明确的要求。本模板依据学校发布的最新规定编写，目的是让作者将精力集中在论文内容本身，而不必反复调整格式。
 
+正文中文字体为宋体，英文字体为 Times New Roman，字号为小四号，行距为固定值 20 磅，段落首行缩进 2 字符。下面给出公式、插图、表格和脚注的示例。
 
-我在写论文的时候出于个人兴趣写了这个模板出来，建议使用overleaf直接上传使用，如果本地编译需要注意使用biblatex来实现gb7714的引用文献格式。如何编译具体可以参见
-\url{https://github.com/hushidong/biblatex-gb7714-2015}
+\subsection{公式示例}
 
-
-我只能说尽量维持了模板的简洁，保证了实用性，但是本人也是\LaTeX 萌新，很多东西不是很熟悉，在使用之前建议看看ctex手册。公式可以通过\ref{beginer}的方式来插入
+质能方程如式~\eqref{eq:energy} 所示。
 
 \begin{equation}
-    \bm{E} = mc^2
-    \label{beginer}
+  E = mc^{2}
+  \label{eq:energy}
 \end{equation}
 
+\subsubsection{四级标题示例}
 
-图像可以通过\ref{logo}的方式插入
+公式编号按章编排，并置于圆括号中，如式~\eqref{eq:energy} 所示为 (1-1)。
+
+\section{图表与脚注示例}
+
+\subsection{插图}
+
+图~\ref{fig:tju} 展示了天津大学校徽。图~\ref{fig:sub} 展示了包含子图的插图示例。
 
 \begin{figure}[htbp]
-\centerline{\includegraphics[width=0.4\textwidth]{logo.jpg}}
-\caption{天津大学的logo}
-\label{logo}
+  \centering
+  \includegraphics[width=0.35\textwidth]{logo.jpg}
+  \caption{天津大学校徽}
+  \label{fig:tju}
 \end{figure}
-
-当然可以插入两张图片
 
 \begin{figure}[htbp]
-\centering
-\begin{subfigure}{.45\textwidth}
   \centering
-  \includegraphics[width=\linewidth] {logo.jpg}  
-  \caption{天津大学的logo}
-  \label{celoss}
-\end{subfigure}
-\begin{subfigure}{.45\textwidth}
-  \centering
-  \includegraphics[width=\linewidth]{logo.jpg}  
-  \caption{天津大学的logo}
-  \label{mseloss}
-\end{subfigure}
-\caption{俩logo}
-\label{pretextloss}
+  \begin{subfigure}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{logo.jpg}
+    \caption{子图一}
+    \label{fig:sub-a}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{logo.jpg}
+    \caption{子图二}
+    \label{fig:sub-b}
+  \end{subfigure}
+  \caption{包含子图的插图示例}
+  \label{fig:sub}
 \end{figure}
 
-三线表建议使用在线表格绘制工具 \url{https://www.tablesgenerator.com/}，当然要记得自己加上控制语句来控制是否需要居中等，这里也非常鼓励大家使用$tabularx$类库来控制表格，可以控制出各种长度的表格。
+\subsection{表格}
 
+表~\ref{tab:demo} 给出了一个三线表示例。表格内容采用五号字。
 
 \begin{table}[htbp]
-\centering
-\begin{tabular}{cc}
-\hline
-食堂编号 & 食堂名称 \\ \hline
-学一   & 梅园   \\
-学二   & 兰园   \\
-学四   & 竹园   \\ \hline
-\end{tabular}
+  \centering
+  \zihao{5}
+  \caption{三线表示例}
+  \label{tab:demo}
+  \begin{tabular}{ccc}
+    \toprule
+    编号 & 名称 & 数值 \\
+    \midrule
+    1 & 甲 & 10 \\
+    2 & 乙 & 20 \\
+    3 & 丙 & 30 \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
+\subsection{参考文献与脚注}
 
-由于自己在写论文的时候遇到的奇怪的问题，需要调整的格式比较少，所以本身也没有做很多很复杂的功能，需要遇到问题多多百度，保持自己的求知欲。
-
-最后，预祝大家顺利毕业。
+本文引用了相关文献\cite{he2020momentum}。这里是一个脚注示例\footnote{脚注采用五号字，并按章连续编号。}。
