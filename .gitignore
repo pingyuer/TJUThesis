@@ -1,0 +1,26 @@
+# 本地参考资料（官方 Word 模板等），不提交到仓库
+/reference/
+
+# LaTeX 编译中间产物
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.toc
+*.lof
+*.lot
+*.synctex.gz
+*.xdv
+*.nav
+*.snm
+*.vrb
+
+# 本地测试、预览与构建产物
+/.artifacts/
+/build/
+/*.pdf
