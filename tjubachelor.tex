@@ -1,65 +1,7 @@
 % !TeX program = xelatex
 % !TeX encoding = UTF-8
 % !TeX TXS-program:bibliography = txs:///biber
-\documentclass[bachelor]{tjuthesis}
-
-\graphicspath{{images/}}
-\addbibresource{ref.bib}
-
-% ---------------------------------------------------------------------------
-% 本科毕业论文信息
-% ---------------------------------------------------------------------------
-\ctitle{天津大学本科毕业论文模板}
-\author{XX}
-\college{天津大学XX学院}
-\major{XX专业}
-\grade{2026级}
-\studentid{3020XXXXXX}
-\tutor{XX\quad 教授}
-\tjuyear{2026}
-
-\begin{document}
-
-\maketitle      % 本科论文封面
-\makedeclaration
-
-\frontmatter
-\begin{cnabstract}{模板，天津大学，本科毕业论文}
-\input{chapters/abstract-bachelor}
-\end{cnabstract}
-
-\begin{enabstract}{Template, Tianjin University, Bachelor's Thesis}
-\input{chapters/abstract-bachelor-en}
-\end{enabstract}
-
-\tableofcontents
-
-\mainmatter
-\chapter{绪论}
-\input{chapters/chapter01}
-
-\chapter{相关理论基础}
-\input{chapters/chapter02}
-
-\chapter{创新点一}
-\input{chapters/chapter03}
-
-\chapter{创新点二}
-\input{chapters/chapter04}
-
-\chapter{实验与分析}
-\input{chapters/chapter05}
-
-\chapter{结论与展望}
-\input{chapters/conclusion}
-
-\tjuunnumberedchapter{参考文献}
-\printbibliography[heading=none]
-
-\tjuunnumberedchapter{附\quad 录}
-此处为附录示例内容。
-
-\tjuunnumberedchapter{致\quad 谢}
-\input{chapters/Thanks}
-
-\end{document}
+% 本科毕业论文范文入口。
+% 这里只切换 \thesisdegree；\thesisoptions 仍在 tjumain.tex 中设置。
+\def\thesisdegree{bachelor}
+\input{tjumain}

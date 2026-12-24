@@ -35,7 +35,10 @@
 \DeclareOption{academic}{\tju@professionalfalse}
 \DeclareOption{professional}{\tju@professionaltrue}
 \DeclareOption{print}{\tju@printtrue}
-\DeclareOption*{\PassOptionsToClass{\CurrentOption}{ctexbook}}
+\DeclareOption*{%
+  \ClassError{tjuthesis}{Unknown option `\CurrentOption'}{%
+    Supported options: master, phd, bachelor, academic, professional, print.}%
+}
 \ProcessOptions\relax
 
 \iftju@bachelor
@@ -48,6 +51,12 @@
     \tju@printfalse
   \fi
 \fi
+
+% 对外公开的学位类型判断：可在正文中使用 \iftjubachelor、\iftjuphd
+\newif\iftjubachelor
+\iftju@bachelor \tjubachelortrue \fi
+\newif\iftjuphd
+\iftju@phd \tjuphdtrue \fi
 
 % ---------------------------------------------------------------------------
 % 基类与版面
@@ -153,6 +162,8 @@
 \RequirePackage{bm}
 \RequirePackage{subcaption}
 \RequirePackage{caption}
+\RequirePackage{algorithm}
+\RequirePackage{algpseudocode}
 \RequirePackage{titletoc}
 \RequirePackage{enumitem}
 \RequirePackage{fancyhdr}
@@ -172,7 +183,7 @@
     backend=biber,
     natbib=true,
     style=gb7714-2005,
-    gbnamefmt=quanpin,
+    gbnamefmt=lowercase,
     gbmedium=false,
     doi=false
   ]{biblatex}
@@ -287,6 +298,22 @@
 }
 \captionsetup[figure]{position=below}
 \captionsetup[table]{position=above}
+
+% 伪代码：algorithm + algpseudocode，按章编号，题注样式与图表一致
+\floatname{algorithm}{算法}
+\counterwithin*{algorithm}{chapter}
+\renewcommand{\thealgorithm}{\arabic{chapter}-\arabic{algorithm}}
+\captionsetup[algorithm]{
+  font=tjuwu,
+  labelformat=tjulabel,
+  labelsep=quad,
+  justification=centering,
+  singlelinecheck=false,
+  position=above
+}
+% 伪代码输入/输出关键字默认使用中文；其余关键字可按需用 \algrenewcommand 修改
+\algrenewcommand\algorithmicrequire{\textbf{输入：}}
+\algrenewcommand\algorithmicensure{\textbf{输出：}}
 
 % 硕士/博士脚注分章连续编号；本科脚注连续编号
 \iftju@bachelor\else
@@ -413,7 +440,8 @@
 \renewcommand{\author}[1]{\gdef\tju@author{#1}}
 \newcommand{\tutor}[1]{\gdef\tju@tutor{#1}}
 \newcommand{\subject}[1]{\gdef\tju@subject{#1}}
-% 兼容旧模板命令名：\professional 设置“研究方向（领域）”，与类选项 professional 无关
+% \professional 为旧命令名，\researchdirection 为推荐写法：设置“研究方向（领域）”
+\newcommand{\researchdirection}[1]{\gdef\tju@researchfield{#1}}
 \newcommand{\professional}[1]{\gdef\tju@researchfield{#1}}
 \newcommand{\college}[1]{\gdef\tju@college{#1}}
 \renewcommand{\date}[1]{\gdef\tju@date{#1}}
@@ -567,7 +595,7 @@
     本人声明所呈交的学位论文是本人在导师指导下进行的研究工作和取得的研究成果，除了文中特别加以标注和致谢之处外，论文中不包含其他人已经发表或撰写过的研究成果，也不包含为获得\tjudeclare 或其他教育机构的学位或证书而使用过的材料。与我一同工作的同志对本研究所做的任何贡献均已在文中作了明确的说明并表示了谢意。
 
     \vspace{1.5cm}
-    \noindent 学位论文作者签名：\makebox[4cm][s]{}\qquad
+    \noindent 学位论文作者签名：\makebox[3cm][s]{}\qquad
     签字日期：\makebox[1.5cm][s]{}年\makebox[1cm][s]{}月\makebox[1cm][s]{}日
 
     \vspace{2.5cm}
@@ -580,8 +608,8 @@
     \hspace{2em}（保密的学位论文在解密后适用本授权说明）
 
     \vspace{2cm}
-    \noindent 学位论文作者签名：\makebox[4cm][s]{}\qquad
-    导师签名：\makebox[4cm][s]{}
+    \noindent 学位论文作者签名：\makebox[3cm][s]{}\qquad
+    导师签名：\makebox[3cm][s]{}
 
     \vspace{0.8cm}
     \noindent 签字日期：\makebox[1.5cm][s]{}年\makebox[1cm][s]{}月\makebox[1cm][s]{}日\qquad
@@ -662,6 +690,43 @@
   \chapter*{#1}%
   \phantomsection\addcontentsline{toc}{chapter}{#1}%
   \markboth{#1}{#1}%
+}
+
+% ---------------------------------------------------------------------------
+% 附录：按 A、B、C……编号，附录内的图/表/式/算法单独编号
+% 用法：
+%   \tjuappendix{附录标题}
+% 图编号形如 图A01，表编号形如 表A-1，公式编号形如 (A-1)
+% ---------------------------------------------------------------------------
+\newcounter{tjuappendix}
+\renewcommand{\thetjuappendix}{\Alph{tjuappendix}}
+\newcommand{\tju@appendixletter}{}
+\newcommand{\tjuappendix}[1]{%
+  \stepcounter{tjuappendix}%
+  \xdef\tju@appendixletter{\thetjuappendix}%
+  \setcounter{section}{0}%
+  \setcounter{subsection}{0}%
+  \setcounter{figure}{0}%
+  \setcounter{table}{0}%
+  \setcounter{equation}{0}%
+  \setcounter{algorithm}{0}%
+  \iftju@bachelor\else\setcounter{footnote}{0}\fi
+  \renewcommand{\thesection}{\tju@appendixletter.\arabic{section}}%
+  \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}%
+  \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}%
+  \renewcommand{\thefigure}{\tju@appendixletter\ifnum\value{figure}<10 0\fi\arabic{figure}}%
+  \renewcommand{\thetable}{\tju@appendixletter-\arabic{table}}%
+  \renewcommand{\theequation}{\tju@appendixletter-\arabic{equation}}%
+  \renewcommand{\thealgorithm}{\tju@appendixletter-\arabic{algorithm}}%
+  % hyperref 锚点也要按附录重新编号，否则目录/书签会跳回正文最后一章
+  \renewcommand{\theHsection}{\tju@appendixletter.\arabic{section}}%
+  \renewcommand{\theHsubsection}{\theHsection.\arabic{subsection}}%
+  \renewcommand{\theHsubsubsection}{\theHsubsection.\arabic{subsubsection}}%
+  \renewcommand{\theHfigure}{\tju@appendixletter.\arabic{figure}}%
+  \renewcommand{\theHtable}{\tju@appendixletter.\arabic{table}}%
+  \renewcommand{\theHequation}{\tju@appendixletter.\arabic{equation}}%
+  \renewcommand{\theHalgorithm}{\tju@appendixletter.\arabic{algorithm}}%
+  \tjuunnumberedchapter{\texorpdfstring{附\quad 录\tju@appendixletter\quad #1}{附录\tju@appendixletter\ #1}}%
 }
 
 % ---------------------------------------------------------------------------
