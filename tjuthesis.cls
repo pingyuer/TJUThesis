@@ -49,9 +49,11 @@
   \fi
 \fi
 
-% 对外公开的学位类型判断：可在正文中使用 \iftjubachelor ... \else ... \fi
+% 对外公开的学位类型判断：可在正文中使用 \iftjubachelor、\iftjuphd
 \newif\iftjubachelor
 \iftju@bachelor \tjubachelortrue \fi
+\newif\iftjuphd
+\iftju@phd \tjuphdtrue \fi
 
 % ---------------------------------------------------------------------------
 % 基类与版面
@@ -157,6 +159,8 @@
 \RequirePackage{bm}
 \RequirePackage{subcaption}
 \RequirePackage{caption}
+\RequirePackage{algorithm}
+\RequirePackage{algpseudocode}
 \RequirePackage{titletoc}
 \RequirePackage{enumitem}
 \RequirePackage{fancyhdr}
@@ -176,7 +180,7 @@
     backend=biber,
     natbib=true,
     style=gb7714-2005,
-    gbnamefmt=quanpin,
+    gbnamefmt=lowercase,
     gbmedium=false,
     doi=false
   ]{biblatex}
@@ -291,6 +295,22 @@
 }
 \captionsetup[figure]{position=below}
 \captionsetup[table]{position=above}
+
+% 伪代码：algorithm + algpseudocode，按章编号，题注样式与图表一致
+\floatname{algorithm}{算法}
+\counterwithin*{algorithm}{chapter}
+\renewcommand{\thealgorithm}{\arabic{chapter}-\arabic{algorithm}}
+\captionsetup[algorithm]{
+  font=tjuwu,
+  labelformat=tjulabel,
+  labelsep=quad,
+  justification=centering,
+  singlelinecheck=false,
+  position=above
+}
+% 伪代码输入/输出关键字默认使用中文；其余关键字可按需用 \algrenewcommand 修改
+\algrenewcommand\algorithmicrequire{\textbf{输入：}}
+\algrenewcommand\algorithmicensure{\textbf{输出：}}
 
 % 硕士/博士脚注分章连续编号；本科脚注连续编号
 \iftju@bachelor\else
@@ -667,6 +687,30 @@
   \chapter*{#1}%
   \phantomsection\addcontentsline{toc}{chapter}{#1}%
   \markboth{#1}{#1}%
+}
+
+% ---------------------------------------------------------------------------
+% 附录：按 A、B、C……编号，路径内的图/表/式单独编号
+% 用法：
+%   \tjuappendix{附录标题}
+% 图编号形如 图A01，表编号形如 表A-1，公式编号形如 (A-1)
+% ---------------------------------------------------------------------------
+\newcounter{tjuappendix}
+\renewcommand{\thetjuappendix}{\Alph{tjuappendix}}
+\newcommand{\tju@appendixletter}{}
+\newcommand{\tjuappendix}[1]{%
+  \stepcounter{tjuappendix}%
+  \xdef\tju@appendixletter{\thetjuappendix}%
+  \setcounter{figure}{0}%
+  \setcounter{table}{0}%
+  \setcounter{equation}{0}%
+  \setcounter{algorithm}{0}%
+  \setcounter{footnote}{0}%
+  \renewcommand{\thefigure}{\tju@appendixletter\ifnum\value{figure}<10 0\fi\arabic{figure}}%
+  \renewcommand{\thetable}{\tju@appendixletter-\arabic{table}}%
+  \renewcommand{\theequation}{\tju@appendixletter-\arabic{equation}}%
+  \renewcommand{\thealgorithm}{\tju@appendixletter-\arabic{algorithm}}%
+  \tjuunnumberedchapter{附录\tju@appendixletter\quad #1}%
 }
 
 % ---------------------------------------------------------------------------

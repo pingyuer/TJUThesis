@@ -9,17 +9,26 @@
 %   phd       博士学位论文
 %   bachelor  本科毕业论文
 %
+% 硕博附加选项通过 \thesisoptions 设置（逗号分隔）：
+%   academic     学术学位（默认）
+%   professional 专业学位
+%   print        双面打印（奇偶页镜像页边距）
+%   例如：professional 或 professional,print
+%
 % 用法：
-%   1. 直接修改下一行中的 \providecommand{\thesisdegree}{...}
+%   1. 直接修改下面两行中的值
 %   2. 不改文件，编译时传入参数：
-%        xelatex -jobname=tjubachelor "\def\thesisdegree{bachelor}\input{tjumain}"
+%        xelatex -jobname=tjumain-bachelor "\def\thesisdegree{bachelor}\input{tjumain}"
 %      或使用仓库自带脚本：
 %        bash build.sh bachelor
 %        bash build.sh master
 %        bash build.sh phd
+%        bash build.sh master professional
+%        bash build.sh master professional,print
 % ===========================================================================
 \providecommand{\thesisdegree}{master}
-\documentclass[\thesisdegree]{tjuthesis}
+\providecommand{\thesisoptions}{academic}
+\documentclass[\thesisdegree,\thesisoptions]{tjuthesis}
 
 \graphicspath{{images/}}
 \addbibresource{ref.bib}
@@ -27,7 +36,7 @@
 % ---------------------------------------------------------------------------
 % 公共信息
 % ---------------------------------------------------------------------------
-\ctitle{天津大学\iftjubachelor 本科毕业论文\else 学位论文\fi 模板}
+\ctitle{天津大学\iftjubachelor 本科毕业论文\else\iftjuphd 博士学位论文\else 硕士学位论文\fi\fi 模板}
 \author{XX}
 \college{天津大学智能与计算学部}
 \tutor{XX\quad 教授}
@@ -65,7 +74,7 @@
 \makedeclaration   % 独创性声明（硕博含版权使用授权书）
 
 \frontmatter
-\begin{cnabstract}{模板，天津大学，学位论文}
+\begin{cnabstract}{模板，天津大学，\iftjubachelor 本科毕业论文\else\iftjuphd 博士学位论文\else 硕士学位论文\fi\fi}
 \input{chapters/abstract}
 \end{cnabstract}
 
@@ -97,7 +106,6 @@
 \tjuunnumberedchapter{参考文献}
 \printbibliography[heading=none]
 
-\tjuunnumberedchapter{附\quad 录}
 \input{chapters/appendix}
 
 % 发表论文和参加科研情况说明为硕博论文组成部分，本科论文不包含此部分

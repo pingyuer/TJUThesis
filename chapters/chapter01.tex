@@ -69,6 +69,24 @@
   \end{tabular}
 \end{table}
 
+\subsection{伪代码}
+
+算法\ref{alg:quicksort}给出了快速排序的伪代码示例。伪代码使用 \texttt{algorithm} 和 \texttt{algpseudocode} 环境编写，题注格式与图表保持一致，并按章编号。
+
+\begin{algorithm}[htbp]
+  \caption{快速排序}
+  \label{alg:quicksort}
+  \begin{algorithmic}[1]
+    \Require 数组 $A$，起止下标 $l$、$r$
+    \Ensure 排序后的数组 $A$
+    \If{$l < r$}
+      \State $p \gets \Call{Partition}{A, l, r}$
+      \State \Call{QuickSort}{A, l, p-1}
+      \State \Call{QuickSort}{A, p+1, r}
+    \EndIf
+  \end{algorithmic}
+\end{algorithm}
+
 \subsection{参考文献与脚注}
 
 本文引用了相关文献\cite{he2020momentum}。这里是一个脚注示例\footnote{脚注采用五号字，编号方式按学校规定设置。}。
