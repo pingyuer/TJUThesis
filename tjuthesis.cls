@@ -35,7 +35,10 @@
 \DeclareOption{academic}{\tju@professionalfalse}
 \DeclareOption{professional}{\tju@professionaltrue}
 \DeclareOption{print}{\tju@printtrue}
-\DeclareOption*{\PassOptionsToClass{\CurrentOption}{ctexbook}}
+\DeclareOption*{%
+  \ClassError{tjuthesis}{Unknown option `\CurrentOption'}{%
+    Supported options: master, phd, bachelor, academic, professional, print.}%
+}
 \ProcessOptions\relax
 
 \iftju@bachelor
@@ -690,7 +693,7 @@
 }
 
 % ---------------------------------------------------------------------------
-% 附录：按 A、B、C……编号，路径内的图/表/式单独编号
+% 附录：按 A、B、C……编号，附录内的图/表/式/算法单独编号
 % 用法：
 %   \tjuappendix{附录标题}
 % 图编号形如 图A01，表编号形如 表A-1，公式编号形如 (A-1)
@@ -701,16 +704,21 @@
 \newcommand{\tjuappendix}[1]{%
   \stepcounter{tjuappendix}%
   \xdef\tju@appendixletter{\thetjuappendix}%
+  \setcounter{section}{0}%
+  \setcounter{subsection}{0}%
   \setcounter{figure}{0}%
   \setcounter{table}{0}%
   \setcounter{equation}{0}%
   \setcounter{algorithm}{0}%
-  \setcounter{footnote}{0}%
+  \iftju@bachelor\else\setcounter{footnote}{0}\fi
+  \renewcommand{\thesection}{\tju@appendixletter.\arabic{section}}%
+  \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}%
+  \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}%
   \renewcommand{\thefigure}{\tju@appendixletter\ifnum\value{figure}<10 0\fi\arabic{figure}}%
   \renewcommand{\thetable}{\tju@appendixletter-\arabic{table}}%
   \renewcommand{\theequation}{\tju@appendixletter-\arabic{equation}}%
   \renewcommand{\thealgorithm}{\tju@appendixletter-\arabic{algorithm}}%
-  \tjuunnumberedchapter{附录\tju@appendixletter\quad #1}%
+  \tjuunnumberedchapter{附\quad 录\tju@appendixletter\quad #1}%
 }
 
 % ---------------------------------------------------------------------------

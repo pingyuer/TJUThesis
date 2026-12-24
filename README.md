@@ -26,7 +26,7 @@ bash build.sh phd
 bash build.sh bachelor
 ```
 
-输出分别是 `tjumain-master.pdf`、`tjumain-phd.pdf`、`tjumain-bachelor.pdf`。脚本做的事其实就是跑三遍 `xelatex` 和一遍 `biber`：
+输出分别是 `tjumain-master.pdf`、`tjumain-phd.pdf`、`tjumain-bachelor.pdf`；带额外选项时文件名会带上选项，比如 `tjumain-master-professional.pdf`、`tjumain-master-professional-print.pdf`。脚本做的事其实就是跑三遍 `xelatex` 和一遍 `biber`：
 
 ```bash
 # 以本科为例
@@ -39,8 +39,10 @@ xelatex -jobname=tjumain-bachelor "\def\thesisdegree{bachelor}\input{tjumain}"
 仓库里也放了三个范文入口：
 
 - `tjumain.tex`：硕士范文（默认），也可以改参数当博士或本科用
-- `tjuphd.tex`：博士范文，内部只是设置 `\thesisdegree{phd}` 后引入 `tjumain.tex`
-- `tjubachelor.tex`：本科范文，内部设置 `\thesisdegree{bachelor}` 后引入 `tjumain.tex`
+- `tjuphd.tex`：博士范文，内部把 `\thesisdegree` 设为 `phd` 后引入 `tjumain.tex`
+- `tjubachelor.tex`：本科范文，内部把 `\thesisdegree` 设为 `bachelor` 后引入 `tjumain.tex`
+
+这两个范文入口只改学位类型，`\thesisoptions` 仍然从 `tjumain.tex` 读取（所以改 `tjumain.tex` 里的 professional / print 选项后，用范文入口编译也会生效）。
 
 在 Overleaf 上把 `tjumain.tex`（或对应范文入口）设为主文档、编译器选 XeLaTeX 即可，Biber 会由 `biblatex` 自动调用。
 
@@ -59,7 +61,7 @@ xelatex -jobname=tjumain-bachelor "\def\thesisdegree{bachelor}\input{tjumain}"
 \etitle{英文题目}
 \subject{一级学科}              % 专业学位填专业类别
 \researchdirection{研究方向（领域）}
-\enterprisetutor{企业导师\quad 职称}  % 仅专业学位，不填就不显示
+\enterprisetutor{企业导师\quad 职称}  % 仅专业学位显示，不填则留空
 \date{二〇二六年五月}
 \clc{TN911}
 \udc{004.9}
@@ -112,7 +114,7 @@ xelatex -jobname=tjumain-bachelor "\def\thesisdegree{bachelor}\input{tjumain}"
 
 ## 附录、参考文献和一些细节
 
-- 附录用 `\tjuappendix{标题}`，会自动排成“附录A”“附录B”……，目录和页眉也会更新；附录里的图、表、公式和算法会重新从 A01、A-1、(A-1)、算法A-1 开始编号。
+- 附录用 `\tjuappendix{标题}`，会自动排成“附录A”“附录B”……（标题样式保留“附 录”之间的空格），目录和页眉也会更新；附录里的图、表、公式、算法和节号会按附录单独编号，比如图A01、表A-1、(A-1)、算法A-1、A.1。
 - 硕士、博士用 GB/T 7714-2005，本科用 GB/T 7714-2015，需要 TeX Live 里的 `biblatex-gb7714-2015` 宏包（它同时带 2005 和 2015 样式）。硕士参考文献的会议论文 `[C].` 格式、行距和段间距已按学校样例调过。
 - 正文中可以用 `\iftjubachelor` 和 `\iftjuphd` 判断当前是不是本科/博士，比如本科不排“发表论文和参加科研情况说明”就是在 `tjumain.tex` 里这样处理的。
 - 硕士、博士的学校统一封面不在电子版里生成，`\maketitle` 生成的是 2026 年 11 月更新版电子题名页（扉页），包含答辩委员会名单表；本科 `\maketitle` 生成的是毕业论文封面。
