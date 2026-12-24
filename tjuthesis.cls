@@ -10,50 +10,76 @@
 %% 选项：
 %%   master      硕士学位论文（默认）
 %%   phd         博士学位论文
-%%   academic    学术学位（默认）
-%%   professional 专业学位
-%%   print       打印版：奇偶页内侧/外侧页边距对称（默认电子版左右页边距固定）
+%%   bachelor    本科毕业论文
+%%   academic    学术学位（默认，仅硕博）
+%%   professional 专业学位（仅硕博）
+%%   print       打印版：奇偶页内侧/外侧页边距对称（默认电子版左右页边距固定，仅硕博）
 %%
 %% 编译方式：xelatex -> biber -> xelatex -> xelatex
 %% （或直接使用 latexmk -xelatex）
 %% ---------------------------------------------------------------------------
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{tjuthesis}[2026/12/25 v2.0 Tianjin University Thesis Class]
+\ProvidesClass{tjuthesis}[2026/12/25 v2.1 Tianjin University Thesis Class]
 
 % ---------------------------------------------------------------------------
 % 选项处理
 % ---------------------------------------------------------------------------
+\newif\iftju@bachelor
 \newif\iftju@phd
 \newif\iftju@professional
 \newif\iftju@print
 
-\DeclareOption{master}{\tju@phdfalse}
-\DeclareOption{phd}{\tju@phdtrue}
+\DeclareOption{master}{\tju@bachelorfalse\tju@phdfalse}
+\DeclareOption{phd}{\tju@bachelorfalse\tju@phdtrue}
+\DeclareOption{bachelor}{\tju@bachelortrue\tju@phdfalse}
 \DeclareOption{academic}{\tju@professionalfalse}
 \DeclareOption{professional}{\tju@professionaltrue}
 \DeclareOption{print}{\tju@printtrue}
 \DeclareOption*{\PassOptionsToClass{\CurrentOption}{ctexbook}}
 \ProcessOptions\relax
 
+\iftju@bachelor
+  \iftju@professional
+    \ClassWarningNoLine{tjuthesis}{Option 'professional' is ignored for bachelor}
+  \fi
+  \iftju@print
+    \ClassWarningNoLine{tjuthesis}{Option 'print' is ignored for bachelor}
+  \fi
+\fi
+
 % ---------------------------------------------------------------------------
 % 基类与版面
 % ---------------------------------------------------------------------------
 \PassOptionsToClass{UTF8,a4paper,zihao=-4,fontset=none}{ctexbook}
-\PassOptionsToClass{twoside,openright}{ctexbook}
+\iftju@bachelor
+  \PassOptionsToClass{oneside,openany}{ctexbook}
+\else
+  \PassOptionsToClass{twoside,openright}{ctexbook}
+\fi
 \LoadClass{ctexbook}
 
 \RequirePackage{geometry}
-% 始终保留 twoside 模式（保证奇偶页页眉与 openright 生效）
-\geometry{
-  a4paper,
-  top=27.5mm, bottom=25.4mm,
-  left=35.7mm, right=27.7mm,
-  twoside,
-  headheight=5mm, headsep=7.5mm, footskip=7.9mm
-}
-\iftju@print\else
-  % 电子版：左右页边距固定，与 Word 模板一致
-  \AtBeginDocument{\setlength{\evensidemargin}{\oddsidemargin}}
+\iftju@bachelor
+  % 本科论文：单面排版，页边距与 Word 模板一致
+  \geometry{
+    a4paper,
+    top=27.5mm, bottom=25.4mm,
+    left=35.7mm, right=27.7mm,
+    headheight=5mm, headsep=7.5mm, footskip=7.9mm
+  }
+\else
+  % 硕博论文：保留 twoside 模式（保证奇偶页页眉与 openright 生效）
+  \geometry{
+    a4paper,
+    top=27.5mm, bottom=25.4mm,
+    left=35.7mm, right=27.7mm,
+    twoside,
+    headheight=5mm, headsep=7.5mm, footskip=7.9mm
+  }
+  \iftju@print\else
+    % 电子版：左右页边距固定，与 Word 模板一致
+    \AtBeginDocument{\setlength{\evensidemargin}{\oddsidemargin}}
+  \fi
 \fi
 
 % 正文行距不使用 ctex 的 1.3 倍伸展，严格按固定 20bp 排版
@@ -130,56 +156,104 @@
 \RequirePackage{fancyhdr}
 \RequirePackage{indentfirst}
 
-% 参考文献：硕士/博士依据《规定》使用 GB/T 7714-2005
-\RequirePackage[
-  backend=biber,
-  natbib=true,
-  style=gb7714-2005,
-  gbnamefmt=quanpin,
-  gbmedium=false,
-  doi=false
-]{biblatex}
+% 参考文献：硕士/博士依据《规定》使用 GB/T 7714-2005；
+% 本科依据本科撰写规范使用 GB/T 7714-2015。
+\iftju@bachelor
+  \RequirePackage[
+    backend=biber,
+    natbib=true,
+    style=gb7714-2015,
+    gbnamefmt=lowercase
+  ]{biblatex}
+\else
+  \RequirePackage[
+    backend=biber,
+    natbib=true,
+    style=gb7714-2005,
+    gbnamefmt=quanpin,
+    gbmedium=false,
+    doi=false
+  ]{biblatex}
+\fi
 \renewcommand*{\bibfont}{\normalfont\zihao{-4}\setlength{\baselineskip}{17bp}}
 \setlength{\bibitemsep}{3bp}
-% 硕士/博士使用的 GB/T 7714-2005 样例中会议文献为“[C]. 论文集”
-\renewbibmacro*{in:}{\printtext{\addperiod\addspace}}
+\iftju@bachelor\else
+  % 硕士/博士使用的 GB/T 7714-2005 样例中会议文献为“[C]. 论文集”
+  \renewbibmacro*{in:}{\printtext{\addperiod\addspace}}
+\fi
 
 \RequirePackage[hidelinks,bookmarksnumbered=true,unicode]{hyperref}
 
 % ---------------------------------------------------------------------------
 % 标题、图表、脚注、目录格式
 % ---------------------------------------------------------------------------
-\ctexset{
-  contentsname = {目\quad 录},
-  chapter = {
-    format = {\centering\heiti\zihao{-3}\CJKsetecglue{}},
-    name = {第,章},
-    number = \arabic{chapter},
-    aftername = ~,
-    beforeskip = 30pt,
-    afterskip = 30pt,
-    fixskip = true,
-    pagestyle = plain
-  },
-  section = {
-    format = {\raggedright\heiti\zihao{4}},
-    aftername = ~,
-    beforeskip = 20pt,
-    afterskip = 20pt
-  },
-  subsection = {
-    format = {\raggedright\heiti\zihao{4}},
-    aftername = ~,
-    beforeskip = 12pt,
-    afterskip = 12pt
-  },
-  subsubsection = {
-    format = {\raggedright\heiti\zihao{-4}},
-    aftername = ~,
-    beforeskip = 10pt,
-    afterskip = 10pt
+\iftju@bachelor
+  \newcommand{\tju@tocsep}{\quad}
+  \ctexset{
+    contentsname = {目\quad 录},
+    chapter = {
+      format = {\centering\heiti\zihao{-3}\CJKsetecglue{}},
+      name = {第,章},
+      number = \chinese{chapter},
+      aftername = \quad,
+      beforeskip = 30pt,
+      afterskip = 30pt,
+      fixskip = true,
+      pagestyle = plain
+    },
+    section = {
+      format = {\raggedright\heiti\zihao{4}},
+      aftername = \quad,
+      beforeskip = 18pt,
+      afterskip = 18pt
+    },
+    subsection = {
+      format = {\raggedright\heiti\zihao{4}},
+      aftername = \quad,
+      beforeskip = 12pt,
+      afterskip = 12pt
+    },
+    subsubsection = {
+      format = {\raggedright\heiti\zihao{-4}},
+      aftername = \quad,
+      beforeskip = 10pt,
+      afterskip = 10pt
+    }
   }
-}
+\else
+  \newcommand{\tju@tocsep}{~}
+  \ctexset{
+    contentsname = {目\quad 录},
+    chapter = {
+      format = {\centering\heiti\zihao{-3}\CJKsetecglue{}},
+      name = {第,章},
+      number = \arabic{chapter},
+      aftername = ~,
+      beforeskip = 30pt,
+      afterskip = 30pt,
+      fixskip = true,
+      pagestyle = plain
+    },
+    section = {
+      format = {\raggedright\heiti\zihao{4}},
+      aftername = ~,
+      beforeskip = 20pt,
+      afterskip = 20pt
+    },
+    subsection = {
+      format = {\raggedright\heiti\zihao{4}},
+      aftername = ~,
+      beforeskip = 12pt,
+      afterskip = 12pt
+    },
+    subsubsection = {
+      format = {\raggedright\heiti\zihao{-4}},
+      aftername = ~,
+      beforeskip = 10pt,
+      afterskip = 10pt
+    }
+  }
+\fi
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
 
@@ -187,11 +261,17 @@
 \renewcommand{\thefigure}{\arabic{chapter}-\arabic{figure}}
 \renewcommand{\thetable}{\arabic{chapter}-\arabic{table}}
 \renewcommand{\theequation}{\arabic{chapter}-\arabic{equation}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
 
-% 图表题注：五号字，居中对齐，编号与题名之间空一个全角空格
+% 图表题注：五号字，居中对齐，编号与题名之间空一个全角空格；
+% 标签“图1-1”“表1-1”内不插入中西文间距
+\DeclareCaptionLabelFormat{tjulabel}{{\CJKsetecglue{}#1#2}}
 \DeclareCaptionFont{tjuwu}{\zihao{5}}
 \captionsetup{
   font=tjuwu,
+  labelformat=tjulabel,
   labelsep=quad,
   justification=centering,
   singlelinecheck=false
@@ -199,38 +279,52 @@
 \captionsetup[figure]{position=below}
 \captionsetup[table]{position=above}
 
-% 脚注分章连续编号
-\counterwithin*{footnote}{chapter}
+% 硕士/博士脚注分章连续编号；本科脚注连续编号
+\iftju@bachelor\else
+  \counterwithin*{footnote}{chapter}
+\fi
 
-% 目录：正文样式，逐级缩进 2 字符，点线前导
+% 目录：正文样式，固定行距 20bp，逐级缩进 2 字符，点线前导
 \titlecontents{chapter}[0em]
-  {\zihao{-4}}
-  {\CJKsetecglue{}\thecontentslabel~}{}
+  {\zihao{-4}\setlength{\baselineskip}{20bp}}
+  {\CJKsetecglue{}\thecontentslabel\tju@tocsep}{}
   {\hspace{0.5em}\titlerule*[5bp]{.}\contentspage}
 \titlecontents{section}[2em]
-  {\zihao{-4}}
-  {\CJKsetecglue{}\thecontentslabel~}{}
+  {\zihao{-4}\setlength{\baselineskip}{20bp}}
+  {\CJKsetecglue{}\thecontentslabel\tju@tocsep}{}
   {\hspace{0.5em}\titlerule*[5bp]{.}\contentspage}
 \titlecontents{subsection}[4em]
-  {\zihao{-4}}
-  {\CJKsetecglue{}\thecontentslabel~}{}
+  {\zihao{-4}\setlength{\baselineskip}{20bp}}
+  {\CJKsetecglue{}\thecontentslabel\tju@tocsep}{}
   {\hspace{0.5em}\titlerule*[5bp]{.}\contentspage}
 
 % ---------------------------------------------------------------------------
 % 页眉页脚
 % ---------------------------------------------------------------------------
-\newcommand{\tju@evenheader}{%
-  \iftju@phd 天津大学博士学位论文\else 天津大学硕士学位论文\fi
-}
+\newcommand{\tju@year}{XX}
+\newcommand{\tjuyear}[1]{\gdef\tju@year{#1}}
 
-\newcommand{\tju@mainpagestyle}{%
-  \fancyhf{}%
-  \fancyhead[CO]{\songti\zihao{5}\CJKsetecglue{}\nouppercase{\leftmark}}%
-  \fancyhead[CE]{\songti\zihao{5}\tju@evenheader}%
-  \fancyfoot[C]{\songti\zihao{-5}\thepage}%
-  \renewcommand{\headrulewidth}{0.5bp}%
-  \renewcommand{\footrulewidth}{0pt}%
-}
+\iftju@bachelor
+  \newcommand{\tju@mainpagestyle}{%
+    \fancyhf{}%
+    \fancyhead[C]{\songti\zihao{5}天津大学\tju@year 届本科生毕业论文}%
+    \fancyfoot[C]{\songti\zihao{-5}\thepage}%
+    \renewcommand{\headrulewidth}{0.75bp}%
+    \renewcommand{\footrulewidth}{0pt}%
+  }
+\else
+  \newcommand{\tju@evenheader}{%
+    \iftju@phd 天津大学博士学位论文\else 天津大学硕士学位论文\fi
+  }
+  \newcommand{\tju@mainpagestyle}{%
+    \fancyhf{}%
+    \fancyhead[CO]{\songti\zihao{5}\CJKsetecglue{}\nouppercase{\leftmark}}%
+    \fancyhead[CE]{\songti\zihao{5}\tju@evenheader}%
+    \fancyfoot[C]{\songti\zihao{-5}\thepage}%
+    \renewcommand{\headrulewidth}{0.5bp}%
+    \renewcommand{\footrulewidth}{0pt}%
+  }
+\fi
 
 \fancypagestyle{tjumain}{\tju@mainpagestyle}
 \fancypagestyle{plain}{\tju@mainpagestyle}
@@ -255,18 +349,28 @@
 
 % 前置部分：大写罗马数字页码；正文：阿拉伯数字页码
 \renewcommand{\frontmatter}{%
-  \cleardoublepage
-  % 前置部分（摘要、目录）按顺序另页排版，不强制左右页
-  \@openrightfalse
+  \iftju@bachelor
+    \clearpage
+    \@openrightfalse
+  \else
+    \cleardoublepage
+    % 前置部分（摘要、目录）按顺序另页排版，不强制左右页
+    \@openrightfalse
+  \fi
   \@mainmatterfalse
   \pagenumbering{Roman}%
   \pagestyle{tjufront}%
   \ctexset{chapter={pagestyle=tjufront}}%
 }
 \renewcommand{\mainmatter}{%
-  \cleardoublepage
-  % 正文每一章从奇数页（右页）开始
-  \@openrighttrue
+  \iftju@bachelor
+    \clearpage
+    \@openrightfalse
+  \else
+    \cleardoublepage
+    % 正文每一章从奇数页（右页）开始
+    \@openrighttrue
+  \fi
   \@mainmattertrue
   \pagenumbering{arabic}%
   \pagestyle{tjumain}%
@@ -291,12 +395,16 @@
 \newcommand{\tju@cnkeywords}{}
 \newcommand{\tju@enkeywords}{}
 \newcommand{\tju@professionaltutor}{}
+\newcommand{\tju@studentid}{}
+\newcommand{\tju@grade}{}
+\newcommand{\tju@major}{}
 
 \newcommand{\ctitle}[1]{\gdef\tju@ctitle{#1}}
 \newcommand{\etitle}[1]{\gdef\tju@etitle{#1}}
 \renewcommand{\author}[1]{\gdef\tju@author{#1}}
 \newcommand{\tutor}[1]{\gdef\tju@tutor{#1}}
 \newcommand{\subject}[1]{\gdef\tju@subject{#1}}
+% 兼容旧模板命令名：\professional 设置“研究方向（领域）”，与类选项 professional 无关
 \newcommand{\professional}[1]{\gdef\tju@researchfield{#1}}
 \newcommand{\college}[1]{\gdef\tju@college{#1}}
 \renewcommand{\date}[1]{\gdef\tju@date{#1}}
@@ -304,16 +412,19 @@
 \newcommand{\udc}[1]{\gdef\tju@udc{#1}}
 \newcommand{\schoolcode}[1]{\gdef\tju@schoolcode{#1}}
 \newcommand{\secretlevel}[1]{\gdef\tju@secret{#1}}
+\newcommand{\studentid}[1]{\gdef\tju@studentid{#1}}
+\newcommand{\grade}[1]{\gdef\tju@grade{#1}}
+\newcommand{\major}[1]{\gdef\tju@major{#1}}
 
 % 答辩委员会名单
 \newcommand{\tju@defensedate}{\quad 年\quad 月\quad 日}
 \newcommand{\tju@committeerows}{}
 \newcommand{\defensedate}[1]{\gdef\tju@defensedate{#1}}
 \newcommand{\committeemember}[4]{%
-  \g@addto@macro\tju@committeerows{#1 & #2 & #3 & #4 \\ \hline}%
+  \g@addto@macro\tju@committeerows{\textbf{#1} & #2 & #3 & #4 \\ \hline}%
 }
 
-\newcommand{\tjudeclare}{\underline{\textbf{\kaishu 天津大学}}}
+\newcommand{\tjudeclare}{\underline{\textbf{\songti\zihao{4} 天津大学}}}
 
 % ---------------------------------------------------------------------------
 % 封面/扉页
@@ -339,7 +450,7 @@
 
 \newcommand{\tju@titlefont}{\songti\bfseries}
 
-\renewcommand{\maketitle}{%
+\newcommand{\tju@maketitle}{%
   \begin{titlepage}
     \thispagestyle{empty}%
     \centering
@@ -397,10 +508,44 @@
 % 专业学位企业导师字段
 \newcommand{\enterprisetutor}[1]{\gdef\tju@professionaltutor{#1}}
 
+% 本科毕业论文封面
+\newcommand{\tju@makecover}{%
+  \begin{titlepage}
+    \thispagestyle{empty}%
+    \centering
+    \setlength{\parindent}{0pt}%
+    \IfFileExists{images/tjuname.eps}
+      {\includegraphics[width=7.12cm]{images/tjuname.eps}}
+      {\IfFileExists{images/tjuname.pdf}
+        {\includegraphics[width=7.12cm]{images/tjuname.pdf}}
+        {\vbox{\hbox{\kaishu\bfseries\zihao{1} 天津大学}\vspace{0.2cm}}}}
+    \par\vspace{24pt}
+    {\heiti\bfseries\zihao{2} 本科生毕业论文\par}
+    \vfill
+    \includegraphics[width=5.4cm]{images/logo.jpg}\par
+    \vspace{18pt}
+    {\heiti\bfseries\zihao{3} 题目：\tju@ctitle\par}
+    \vspace{0.8cm}
+    {\songti\bfseries\zihao{3}%
+      \renewcommand{\arraystretch}{1.6}%
+      \begin{tabular}{@{}r@{\quad}l@{}}
+        学\qquad 院 & \underline{\makebox[8cm][c]{\tju@college}} \\
+        专\qquad 业 & \underline{\makebox[8cm][c]{\tju@major}} \\
+        年\qquad 级 & \underline{\makebox[8cm][c]{\tju@grade}} \\
+        姓\qquad 名 & \underline{\makebox[8cm][c]{\tju@author}} \\
+        学\qquad 号 & \underline{\makebox[8cm][c]{\tju@studentid}} \\
+        指导教师 & \underline{\makebox[8cm][c]{\tju@tutor}} \\
+      \end{tabular}\par}
+    \vspace{0.6cm}
+  \end{titlepage}
+}
+
+\renewcommand{\maketitle}{\iftju@bachelor \tju@makecover \else \tju@maketitle \fi}
+
 % ---------------------------------------------------------------------------
 % 独创性声明与授权书
 % ---------------------------------------------------------------------------
-\newcommand{\makedeclaration}{%
+\newcommand{\tju@makedeclaration}{%
   \cleardoublepage
   \thispagestyle{empty}%
   \begingroup
@@ -435,6 +580,43 @@
     \par
   \endgroup
   \clearpage
+}
+
+% 本科毕业论文独创性声明
+\newcommand{\tju@bachelordeclaration}{%
+  \clearpage
+  \thispagestyle{empty}%
+  \begingroup
+    \zihao{3}%
+    \setlength{\baselineskip}{28bp}%
+    \setlength{\parindent}{2em}%
+    \vspace*{0.6cm}
+    \begin{center}
+      {\songti\bfseries\zihao{2} 独创性声明}
+    \end{center}
+    \vspace{0.6cm}
+    本人声明：所呈交的毕业设计（论文），是本人在指导教师指导下，进行研究工作所取得的成果。除文中已经注明引用的内容外，本毕业设计（论文）中不包含任何他人已经发表或撰写过的研究成果。对本毕业设计（论文）所涉及的研究工作做出贡献的其他个人和集体，均已在论文中作了明确的说明。本毕业设计（论文）原创性声明的法律责任由本人承担。
+
+    \vspace{1.5cm}
+    \begin{center}
+      论文作者签名：\makebox[4cm][s]{}\\[0.4cm]
+      年\qquad 月\qquad 日
+    \end{center}
+    \vspace{1.5cm}
+    本人声明：本毕业设计（论文）是本人指导学生完成的研究成果，已经审阅过论文的全部内容。
+
+    \vspace{1.5cm}
+    \begin{center}
+      论文指导教师签名：\makebox[4cm][s]{}\\[0.4cm]
+      年\qquad 月\qquad 日
+    \end{center}
+    \par
+  \endgroup
+  \clearpage
+}
+
+\newcommand{\makedeclaration}{%
+  \iftju@bachelor \tju@bachelordeclaration \else \tju@makedeclaration \fi
 }
 
 % ---------------------------------------------------------------------------
