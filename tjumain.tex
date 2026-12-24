@@ -1,24 +1,47 @@
 % !TeX program = xelatex
 % !TeX encoding = UTF-8
 % !TeX TXS-program:bibliography = txs:///biber
-\documentclass[master]{tjuthesis}
+% ===========================================================================
+% 天津大学学位论文模板 —— 统一入口文件
+%
+% 学位类型通过参数 \thesisdegree 切换，可选值：
+%   master    硕士学位论文（默认）
+%   phd       博士学位论文
+%   bachelor  本科毕业论文
+%
+% 用法：
+%   1. 直接修改下一行中的 \providecommand{\thesisdegree}{...}
+%   2. 不改文件，编译时传入参数：
+%        xelatex -jobname=tjubachelor "\def\thesisdegree{bachelor}\input{tjumain}"
+%      或使用仓库自带脚本：
+%        bash build.sh bachelor
+%        bash build.sh master
+%        bash build.sh phd
+% ===========================================================================
+\providecommand{\thesisdegree}{master}
+\documentclass[\thesisdegree]{tjuthesis}
 
 \graphicspath{{images/}}
 \addbibresource{ref.bib}
 
 % ---------------------------------------------------------------------------
-% 论文信息
+% 公共信息
 % ---------------------------------------------------------------------------
-\ctitle{天津大学硕士学位论文模板}
-\etitle{Tianjin University Master's Thesis Template}
+\ctitle{天津大学\iftjubachelor 本科毕业论文\else 学位论文\fi 模板}
 \author{XX}
-\tutor{XX\quad 教授}
-\subject{电子信息}
-\professional{软件工程}
 \college{天津大学智能与计算学部}
+\tutor{XX\quad 教授}
+
+% ---------------------------------------------------------------------------
+% 硕士 / 博士（master、phd）信息
+% ---------------------------------------------------------------------------
+\etitle{Tianjin University Thesis Template}
+\subject{电子信息}            % 学术学位：一级学科；专业学位：专业类别
+\researchdirection{软件工程}  % 研究方向（领域）
+% \enterprisetutor{XX\quad 高级工程师} % 专业学位填写企业导师
 \date{二〇二六年五月}
 
-% 扉页（2026 年 11 月更新版）信息
+% 2026 年 11 月更新版电子题名页信息
 \clc{TN911}
 \udc{004.9}
 \schoolcode{10056}
@@ -28,17 +51,25 @@
 \committeemember{委员}{李四}{副教授}{天津大学}
 \committeemember{委员}{王五}{高级工程师}{某某公司}
 
+% ---------------------------------------------------------------------------
+% 本科（bachelor）信息
+% ---------------------------------------------------------------------------
+\major{软件工程}
+\grade{2026级}
+\studentid{3020XXXXXX}
+\tjuyear{2026}
+
 \begin{document}
 
-\maketitle
-\makedeclaration
+\maketitle         % 硕博：电子版题名页；本科：毕业论文封面
+\makedeclaration   % 独创性声明（硕博含版权使用授权书）
 
 \frontmatter
-\begin{cnabstract}{模板，天津大学，硕士学位论文}
+\begin{cnabstract}{模板，天津大学，学位论文}
 \input{chapters/abstract}
 \end{cnabstract}
 
-\begin{enabstract}{Template, Tianjin University, Master's Thesis}
+\begin{enabstract}{Template, Tianjin University, Thesis}
 \input{chapters/abstract-en}
 \end{enabstract}
 
@@ -66,10 +97,20 @@
 \tjuunnumberedchapter{参考文献}
 \printbibliography[heading=none]
 
-\tjuunnumberedchapter{发表论文和参加科研情况说明}
-\input{chapters/publish}
+\tjuunnumberedchapter{附\quad 录}
+\input{chapters/appendix}
 
-\tjuunnumberedchapter{致谢}
+% 发表论文和参加科研情况说明为硕博论文组成部分，本科论文不包含此部分
+\iftjubachelor\else
+  \tjuunnumberedchapter{发表论文和参加科研情况说明}
+  \input{chapters/publish}
+\fi
+
+\iftjubachelor
+  \tjuunnumberedchapter{致\quad 谢}
+\else
+  \tjuunnumberedchapter{致谢}
+\fi
 \input{chapters/Thanks}
 
 \end{document}

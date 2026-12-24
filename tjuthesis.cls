@@ -49,6 +49,10 @@
   \fi
 \fi
 
+% 对外公开的学位类型判断：可在正文中使用 \iftjubachelor ... \else ... \fi
+\newif\iftjubachelor
+\iftju@bachelor \tjubachelortrue \fi
+
 % ---------------------------------------------------------------------------
 % 基类与版面
 % ---------------------------------------------------------------------------
@@ -413,7 +417,8 @@
 \renewcommand{\author}[1]{\gdef\tju@author{#1}}
 \newcommand{\tutor}[1]{\gdef\tju@tutor{#1}}
 \newcommand{\subject}[1]{\gdef\tju@subject{#1}}
-% 兼容旧模板命令名：\professional 设置“研究方向（领域）”，与类选项 professional 无关
+% \professional 为旧命令名，\researchdirection 为推荐写法：设置“研究方向（领域）”
+\newcommand{\researchdirection}[1]{\gdef\tju@researchfield{#1}}
 \newcommand{\professional}[1]{\gdef\tju@researchfield{#1}}
 \newcommand{\college}[1]{\gdef\tju@college{#1}}
 \renewcommand{\date}[1]{\gdef\tju@date{#1}}
