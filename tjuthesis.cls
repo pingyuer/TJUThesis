@@ -1,6 +1,7 @@
 %% ---------------------------------------------------------------------------
 %% tjuthesis.cls
 %% 天津大学学位论文 LaTeX 文档类
+%% coding-by-ai / 非官方模板，不作为官方文件使用；正式提交请以学校官方规定为准。
 %%
 %% 依据：
 %%   1. 《天津大学关于博士、硕士学位论文统一格式的规定（2021 年修订
@@ -202,7 +203,13 @@
   \renewbibmacro*{in:}{\printtext{\addperiod\addspace}}
 \fi
 
-\RequirePackage[hidelinks,bookmarksnumbered=true,unicode]{hyperref}
+\RequirePackage[
+  hidelinks,
+  bookmarksnumbered=true,
+  unicode,
+  pdfcreator={TJUThesis (coding-by-ai, unofficial)},
+  pdfsubject={Unofficial Tianjin University thesis template; not for official use}
+]{hyperref}
 
 % ---------------------------------------------------------------------------
 % 标题、图表、脚注、目录格式
