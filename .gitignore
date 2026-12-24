@@ -23,4 +23,4 @@
 # 本地测试、预览与构建产物
 /.artifacts/
 /build/
-*.pdf
+/*.pdf

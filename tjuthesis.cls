@@ -66,6 +66,7 @@
 % ---------------------------------------------------------------------------
 \newcommand{\tju@declaresong}[1]{%
   \setCJKmainfont[AutoFakeBold=2]{#1}%
+  \setCJKmonofont[AutoFakeBold=2]{#1}%
   \setCJKfamilyfont{zhsong}[AutoFakeBold=2]{#1}%
 }
 \IfFontExistsTF{AdobeSong.otf}
@@ -107,13 +108,14 @@
 \renewcommand{\kaishu}{\CJKfamily{zhkai}}
 
 % 正文：小四号（12bp），固定行距 20bp
-\renewcommand{\normalsize}{\fontsize{12bp}{20bp}\selectfont}
-% 脚注：五号（10.5bp）
-\renewcommand{\footnotesize}{\fontsize{10.5bp}{13bp}\selectfont}
+\renewcommand{\normalsize}{\@setfontsize\normalsize{12bp}{20bp}}
+% 脚注：五号（10.5bp），行距与正文一致
+\renewcommand{\footnotesize}{\@setfontsize\footnotesize{10.5bp}{20bp}}
 
 % ---------------------------------------------------------------------------
 % 通用宏包
 % ---------------------------------------------------------------------------
+\RequirePackage{etoolbox}
 \RequirePackage{graphicx}
 \RequirePackage{booktabs}
 \RequirePackage{tabularx}
@@ -139,6 +141,8 @@
 ]{biblatex}
 \renewcommand*{\bibfont}{\normalfont\zihao{-4}\setlength{\baselineskip}{17bp}}
 \setlength{\bibitemsep}{3bp}
+% 硕士/博士使用的 GB/T 7714-2005 样例中会议文献为“[C]. 论文集”
+\renewbibmacro*{in:}{\printtext{\addperiod\addspace}}
 
 \RequirePackage[hidelinks,bookmarksnumbered=true,unicode]{hyperref}
 
@@ -148,7 +152,7 @@
 \ctexset{
   contentsname = {目\quad 录},
   chapter = {
-    format = {\centering\heiti\zihao{-3}},
+    format = {\centering\heiti\zihao{-3}\CJKsetecglue{}},
     name = {第,章},
     number = \arabic{chapter},
     aftername = ~,
@@ -201,15 +205,15 @@
 % 目录：正文样式，逐级缩进 2 字符，点线前导
 \titlecontents{chapter}[0em]
   {\zihao{-4}}
-  {\thecontentslabel~}{}
+  {\CJKsetecglue{}\thecontentslabel~}{}
   {\hspace{0.5em}\titlerule*[5bp]{.}\contentspage}
 \titlecontents{section}[2em]
   {\zihao{-4}}
-  {\thecontentslabel~}{}
+  {\CJKsetecglue{}\thecontentslabel~}{}
   {\hspace{0.5em}\titlerule*[5bp]{.}\contentspage}
 \titlecontents{subsection}[4em]
   {\zihao{-4}}
-  {\thecontentslabel~}{}
+  {\CJKsetecglue{}\thecontentslabel~}{}
   {\hspace{0.5em}\titlerule*[5bp]{.}\contentspage}
 
 % ---------------------------------------------------------------------------
@@ -221,7 +225,7 @@
 
 \newcommand{\tju@mainpagestyle}{%
   \fancyhf{}%
-  \fancyhead[CO]{\songti\zihao{5}\nouppercase{\leftmark}}%
+  \fancyhead[CO]{\songti\zihao{5}\CJKsetecglue{}\nouppercase{\leftmark}}%
   \fancyhead[CE]{\songti\zihao{5}\tju@evenheader}%
   \fancyfoot[C]{\songti\zihao{-5}\thepage}%
   \renewcommand{\headrulewidth}{0.5bp}%
@@ -272,13 +276,12 @@
 % ---------------------------------------------------------------------------
 % 论文元数据
 % ---------------------------------------------------------------------------
-\newcommand{\tju@empty}{}
 \newcommand{\tju@ctitle}{}
 \newcommand{\tju@etitle}{}
 \newcommand{\tju@author}{}
 \newcommand{\tju@tutor}{}
 \newcommand{\tju@subject}{}
-\newcommand{\tju@professional}{}
+\newcommand{\tju@researchfield}{}
 \newcommand{\tju@college}{}
 \newcommand{\tju@date}{}
 \newcommand{\tju@clc}{}
@@ -287,9 +290,6 @@
 \newcommand{\tju@secret}{}
 \newcommand{\tju@cnkeywords}{}
 \newcommand{\tju@enkeywords}{}
-\newcommand{\tju@studentid}{}
-\newcommand{\tju@grade}{}
-\newcommand{\tju@major}{}
 \newcommand{\tju@professionaltutor}{}
 
 \newcommand{\ctitle}[1]{\gdef\tju@ctitle{#1}}
@@ -297,16 +297,13 @@
 \renewcommand{\author}[1]{\gdef\tju@author{#1}}
 \newcommand{\tutor}[1]{\gdef\tju@tutor{#1}}
 \newcommand{\subject}[1]{\gdef\tju@subject{#1}}
-\newcommand{\professional}[1]{\gdef\tju@professional{#1}}
+\newcommand{\professional}[1]{\gdef\tju@researchfield{#1}}
 \newcommand{\college}[1]{\gdef\tju@college{#1}}
 \renewcommand{\date}[1]{\gdef\tju@date{#1}}
 \newcommand{\clc}[1]{\gdef\tju@clc{#1}}
 \newcommand{\udc}[1]{\gdef\tju@udc{#1}}
 \newcommand{\schoolcode}[1]{\gdef\tju@schoolcode{#1}}
 \newcommand{\secretlevel}[1]{\gdef\tju@secret{#1}}
-\newcommand{\studentid}[1]{\gdef\tju@studentid{#1}}
-\newcommand{\grade}[1]{\gdef\tju@grade{#1}}
-\newcommand{\major}[1]{\gdef\tju@major{#1}}
 
 % 答辩委员会名单
 \newcommand{\tju@defensedate}{\quad 年\quad 月\quad 日}
@@ -362,33 +359,33 @@
     \vspace{0.8cm}
     {\songti\bfseries\zihao{2}%
       \parbox{0.9\textwidth}{\centering \tju@ctitle}\par}
-    \ifx\tju@etitle\tju@empty\else
+    \ifdefempty{\tju@etitle}{}{%
       \vspace{0.5cm}
       {\bfseries\zihao{2}%
-        \parbox{0.9\textwidth}{\centering \tju@etitle}\par}
-    \fi
+        \parbox{0.9\textwidth}{\centering \tju@etitle}\par}%
+    }
     \vfill
     {\bfseries\zihao{-4}%
-      \renewcommand{\arraystretch}{1.8}%
+      \renewcommand{\arraystretch}{1.7}%
       \setlength{\parindent}{0pt}%
       \makebox[\textwidth][l]{%
         \hspace*{5em}%
         \begin{tabular}{@{}l@{}}
           \tju@field{\tju@fieldone}{\tju@subject} \\
-          \tju@field{研究方向（领域）：}{\tju@professional} \\
+          \tju@field{研究方向（领域）：}{\tju@researchfield} \\
           \tju@field{作者姓名：}{\tju@author} \\
           \tju@field{导师姓名、职称：}{\tju@tutor} \\
           \iftju@professional
             \tju@field{企业导师姓名、职称：}{\tju@professionaltutor} \\
           \fi
         \end{tabular}}\par}
-    \vspace{0.7cm}
-    {\zihao{5}\bfseries
-      \renewcommand{\arraystretch}{1.3}%
+    \vspace{0.4cm}
+    {\zihao{-4}%
+      \renewcommand{\arraystretch}{1.25}%
       \begin{tabularx}{\textwidth}{|*{4}{>{\centering\arraybackslash}X}|}
         \hline
-        答辩日期 & \multicolumn{3}{c|}{\tju@defensedate} \\ \hline
-        答辩委员会 & 姓名 & 职称 & 工作单位 \\ \hline
+        \textbf{答辩日期} & \multicolumn{3}{c|}{\tju@defensedate} \\ \hline
+        \textbf{答辩委员会} & \textbf{姓名} & \textbf{职称} & \textbf{工作单位} \\ \hline
         \tju@committeerows
       \end{tabularx}\par}
     \vfill

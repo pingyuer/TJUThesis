@@ -113,7 +113,9 @@ latexmk -xelatex tjumain.tex
 
 ## 字体
 
-模板优先使用仓库自带的 `AdobeSong.otf`、`AdobeKai.otf`、`TimesNewRoman.otf`；黑体依次查找 `AdobeHeiti.otf`、系统 `SimHei`，否则回退到 TeX Live 自带的 `FandolHei`。若系统已安装宋体/楷体等字体，也可按需修改 `tjuthesis.cls` 中的字体设置。
+模板优先使用仓库自带的 `AdobeSong.otf`、`AdobeKai.otf`、`TimesNewRoman.otf`；黑体依次查找 `AdobeHeiti.otf`、系统 `SimHei`，否则回退到 TeX Live 自带的 `FandolHei`。默认会自动检测并回退，无需手动配置字体；如需强制使用其他字体，可修改 `tjuthesis.cls` 中的字体设置。
+
+表格内容请使用五号字（示例中通过 `\zihao{5}` 设置）；图、表与正文之间按学校规定留出一行间距。
 
 ## 说明
 
