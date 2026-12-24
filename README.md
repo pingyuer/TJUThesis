@@ -4,6 +4,12 @@
 
 内容主要参照两份文件：《天津大学关于博士、硕士学位论文统一格式的规定（2021 年修订，2026 年 11 月更新扉页版）》和天津大学本科毕业论文的最新 Word 模板 / 撰写规范。底层使用 `ctexbook`，编译方式是 `xelatex + biber`。
 
+不想先装环境的话，可以直接看 `preview/` 里编译好的三份 PDF：
+
+- 硕士范文：[preview/tjumain-master.pdf](preview/tjumain-master.pdf)
+- 博士范文：[preview/tjumain-phd.pdf](preview/tjumain-phd.pdf)
+- 本科范文：[preview/tjumain-bachelor.pdf](preview/tjumain-bachelor.pdf)
+
 ## 怎么开头
 
 主文件是 `tjumain.tex`，开头两行决定用哪个模板：
