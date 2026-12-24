@@ -595,7 +595,7 @@
     本人声明所呈交的学位论文是本人在导师指导下进行的研究工作和取得的研究成果，除了文中特别加以标注和致谢之处外，论文中不包含其他人已经发表或撰写过的研究成果，也不包含为获得\tjudeclare 或其他教育机构的学位或证书而使用过的材料。与我一同工作的同志对本研究所做的任何贡献均已在文中作了明确的说明并表示了谢意。
 
     \vspace{1.5cm}
-    \noindent 学位论文作者签名：\makebox[4cm][s]{}\qquad
+    \noindent 学位论文作者签名：\makebox[3cm][s]{}\qquad
     签字日期：\makebox[1.5cm][s]{}年\makebox[1cm][s]{}月\makebox[1cm][s]{}日
 
     \vspace{2.5cm}
@@ -608,8 +608,8 @@
     \hspace{2em}（保密的学位论文在解密后适用本授权说明）
 
     \vspace{2cm}
-    \noindent 学位论文作者签名：\makebox[4cm][s]{}\qquad
-    导师签名：\makebox[4cm][s]{}
+    \noindent 学位论文作者签名：\makebox[3cm][s]{}\qquad
+    导师签名：\makebox[3cm][s]{}
 
     \vspace{0.8cm}
     \noindent 签字日期：\makebox[1.5cm][s]{}年\makebox[1cm][s]{}月\makebox[1cm][s]{}日\qquad
@@ -718,7 +718,15 @@
   \renewcommand{\thetable}{\tju@appendixletter-\arabic{table}}%
   \renewcommand{\theequation}{\tju@appendixletter-\arabic{equation}}%
   \renewcommand{\thealgorithm}{\tju@appendixletter-\arabic{algorithm}}%
-  \tjuunnumberedchapter{附\quad 录\tju@appendixletter\quad #1}%
+  % hyperref 锚点也要按附录重新编号，否则目录/书签会跳回正文最后一章
+  \renewcommand{\theHsection}{\tju@appendixletter.\arabic{section}}%
+  \renewcommand{\theHsubsection}{\theHsection.\arabic{subsection}}%
+  \renewcommand{\theHsubsubsection}{\theHsubsection.\arabic{subsubsection}}%
+  \renewcommand{\theHfigure}{\tju@appendixletter.\arabic{figure}}%
+  \renewcommand{\theHtable}{\tju@appendixletter.\arabic{table}}%
+  \renewcommand{\theHequation}{\tju@appendixletter.\arabic{equation}}%
+  \renewcommand{\theHalgorithm}{\tju@appendixletter.\arabic{algorithm}}%
+  \tjuunnumberedchapter{\texorpdfstring{附\quad 录\tju@appendixletter\quad #1}{附录\tju@appendixletter\ #1}}%
 }
 
 % ---------------------------------------------------------------------------

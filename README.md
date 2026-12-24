@@ -44,7 +44,7 @@ xelatex -jobname=tjumain-bachelor "\def\thesisdegree{bachelor}\input{tjumain}"
 
 这两个范文入口只改学位类型，`\thesisoptions` 仍然从 `tjumain.tex` 读取（所以改 `tjumain.tex` 里的 professional / print 选项后，用范文入口编译也会生效）。
 
-在 Overleaf 上把 `tjumain.tex`（或对应范文入口）设为主文档、编译器选 XeLaTeX 即可，Biber 会由 `biblatex` 自动调用。
+在 Overleaf 上把 `tjumain.tex`（或对应范文入口）设为主文档、编译器选 XeLaTeX 即可；Overleaf / latexmk 会根据 `biblatex` 的设置自动调用 Biber。
 
 ## 填论文信息
 

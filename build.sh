@@ -8,6 +8,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+if [ "$#" -gt 2 ]; then
+  echo "参数过多。用法：bash build.sh [master|phd|bachelor] [academic|professional][,print]" >&2
+  exit 1
+fi
+
 degree="${1:-master}"
 options="${2:-academic}"
 case "$degree" in
@@ -18,16 +23,11 @@ case "$degree" in
     ;;
 esac
 
-IFS=',' read -r -a option_list <<< "$options"
-for opt in "${option_list[@]}"; do
-  case "$opt" in
-    academic|professional|print) ;;
-    *)
-      echo "未知选项：$opt。可选值：academic, professional, print（可用逗号组合）" >&2
-      exit 1
-      ;;
-  esac
-done
+valid_options='^(academic|professional|print)(,(academic|professional|print))*$'
+if [[ ! "$options" =~ $valid_options ]]; then
+  echo "无效选项：$options。可选值：academic, professional, print（可用逗号组合）" >&2
+  exit 1
+fi
 
 if [ "$options" = "academic" ]; then
   jobname="tjumain-${degree}"
