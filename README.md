@@ -127,8 +127,12 @@ xelatex -jobname=tjumain-bachelor "\def\thesisdegree{bachelor}\input{tjumain}"
 - 正文中可以用 `\iftjubachelor` 和 `\iftjuphd` 判断当前是不是本科/博士，比如本科不排“发表论文和参加科研情况说明”就是在 `tjumain.tex` 里这样处理的。
 - 硕士、博士的学校统一封面不在电子版里生成，`\maketitle` 生成的是 2026 年 11 月更新版电子题名页（扉页），包含答辩委员会名单表；本科 `\maketitle` 生成的是毕业论文封面。
 - 表格里的内容请用五号字（示例里是 `\zihao{5}`）。
-- 字体优先用仓库自带的 `AdobeSong.otf`、`AdobeKai.otf`、`TimesNewRoman.otf`；黑体会找 `AdobeHeiti.otf`、`SimHei`，都没有就退到 TeX Live 的 `FandolHei`，一般不用手动配。
+- 字体优先用 TrueType 中文字体（SimSun/SimHei/KaiTi 或文鼎/Noto CJK），保证生成的 PDF 带 ToUnicode 映射、中文可复制可检索；都没有才退到 Fandol，一般不用手动配。
 
 还没做的部分也说一下：专业学位的“实践成果总结报告”格式暂未支持，只做了学位论文；附录里的参考文献编号（如 `[A5]`）也还没单独处理。
 
 官方 Word 模板、测试 PDF 和编译中间文件都不会提交到 git，`.gitignore` 里已经排除了。
+
+## 致谢
+
+感谢 [blood-lang.org](https://blood-lang.org) 提供了检查工具，本模板的格式合规检查（页边距、字体嵌入与 ToUnicode、结构顺序、页眉页码等）由 Blood 编写的检查器完成，对照 `docs/spec/` 中的学校官方规范。
