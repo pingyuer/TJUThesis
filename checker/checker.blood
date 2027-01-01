@@ -1,0 +1,547 @@
+namespace tjuthesis_checker
+
+// A 级格式检查器：按《天津大学关于博士、硕士学位论文统一格式的规定
+// （2021年修订202611更新扉页版）》编码，规范原文见 ../docs/spec/。
+// pdf 包的 extract_all_text 不支持 Type0 字体与 ASCII85 流，
+// 文本提取在此用低层对象 API 自行实现（内容流解码 + ToUnicode 映射）。
+// 无 ToUnicode 的 CFF 字体（如 AdobeSongStd/Fandol）中文无法映射，
+// 相关检查降级为 WARN 并如实报告，不假装查过。
+
+pub struct Finding {
+    pub level: str,
+    pub msg: str,
+}
+
+pub struct FontInfo {
+    pub base: str,
+    pub subtype: str,
+    pub embedded: bool,
+    pub has_tounicode: bool,
+}
+
+pub struct Report {
+    pub pages: u64,
+    pub fonts: Vec<FontInfo>,
+    pub findings: Vec<Finding>,
+    pub mapped_chars: u64,
+    pub unmapped_chars: u64,
+}
+
+fn span_str(data: [u8], doc: pdf.Doc, s: pdf.ByteSpan) -> str {
+    pdf.span_to_str_lossy(data, doc.arena.pool(), doc.objstm_pool.view_of(), s)
+}
+
+fn dict_val(data: [u8], doc: pdf.Doc, id: pdf.ObjId, key: str) -> Option<pdf.ObjId> {
+    pdf.dict_get(data, doc.arena, doc.objstm_pool.view_of(), id, std.bytes.of_str(key))
+}
+
+fn name_of(data: [u8], doc: pdf.Doc, id: pdf.ObjId) -> str {
+    let obj = pdf.arena_get(doc.arena, id)
+    if obj is .Name(s) {
+        return span_str(data, doc, s)
+    }
+    ""
+}
+
+fn resolve(data: [u8], mut doc: pdf.Doc, id: pdf.ObjId) -> pdf.ObjId {
+    pdf.resolve_obj(data, mut doc, id) ?? id
+}
+
+fn array_items(doc: pdf.Doc, id: pdf.ObjId) -> Vec<pdf.ObjId> {
+    let obj = pdf.arena_get(doc.arena, id)
+    let out = []
+    if obj is .Array { start, len } {
+        let items = doc.arena.items()
+        for i in start..start + len {
+            out.push(items[i.to_u64()])
+        }
+    }
+    out
+}
+
+fn ref_num(doc: pdf.Doc, id: pdf.ObjId) -> u64 {
+    let obj = pdf.arena_get(doc.arena, id)
+    if obj is .Ref { num, gen } {
+        return num.to_u64()
+    }
+    0
+}
+
+// ---- 流解码：ASCII85 + Flate / 纯 Flate / 无压缩 ----
+
+fn ascii85_decode(raw: [u8]) -> Vec<u8> {
+    let out = []
+    let group: Vec<u8> = []
+    for i in 0..raw.len() {
+        let c = raw[i]
+        if c == 122 {
+            // 'z'
+            for _ in 0..4 {
+                out.push(0)
+            }
+        } else if c >= 33 && c <= 117 {
+            group.push(c)
+            if group.len() == 5 {
+                let v = (group[0].to_u64() - 33) * 52200625 + (group[1].to_u64() - 33) * 614125 + (group[2].to_u64() - 33) * 7225 + (group[3].to_u64() - 33) * 85 + (group[4].to_u64() - 33)
+                out.push((v / 16777216).to_u8())
+                out.push(((v / 65536) % 256).to_u8())
+                out.push(((v / 256) % 256).to_u8())
+                out.push((v % 256).to_u8())
+                group.clear()
+            }
+        }
+    }
+    if group.len() > 1 {
+        let n = group.len()
+        for _ in n..5 {
+            group.push(117)
+        }
+        let v = (group[0].to_u64() - 33) * 52200625 + (group[1].to_u64() - 33) * 614125 + (group[2].to_u64() - 33) * 7225 + (group[3].to_u64() - 33) * 85 + (group[4].to_u64() - 33)
+        out.push((v / 16777216).to_u8())
+        if n > 2 {
+            out.push(((v / 65536) % 256).to_u8())
+        }
+        if n > 3 {
+            out.push(((v / 256) % 256).to_u8())
+        }
+    }
+    out
+}
+
+fn stream_filters(data: [u8], mut doc: pdf.Doc, dict_id: pdf.ObjId) -> Vec<str> {
+    let out = []
+    let f = dict_val(data, doc, dict_id, "Filter")
+    if f is .Some(fid) {
+        let rid = resolve(data, mut doc, fid)
+        let obj = pdf.arena_get(doc.arena, rid)
+        if obj is .Name(s) {
+            out.push(span_str(data, doc, s))
+        }
+        if obj is .Array { start, len } {
+            for item in array_items(doc, rid) {
+                out.push(name_of(data, doc, resolve(data, mut doc, item)))
+            }
+        }
+    }
+    out
+}
+
+fn decode_stream(data: [u8], mut doc: pdf.Doc, id: pdf.ObjId) -> Vec<u8> {
+    let obj = pdf.arena_get(doc.arena, id)
+    if obj is .Stream { dict, data_src, data_start, data_len } {
+        let raw = data[data_start..data_start + data_len].to_vec()
+        let filters = stream_filters(data, mut doc, dict)
+        let cur = raw
+        for f in filters {
+            if f == "ASCII85Decode" {
+                // 去掉 Adobe 框定符 <~ ... ~>
+                let start: u64 = 0
+                if cur.len() > 2 && cur[0] == 60 && cur[1] == 126 {
+                    start = 2
+                }
+                let end = cur.len()
+                if end > start + 2 && cur[end - 2] == 126 && cur[end - 1] == 62 {
+                    end -= 2
+                }
+                cur = ascii85_decode(cur[start..end])
+            } else if f == "FlateDecode" {
+                cur = std.compress.deflate.inflate_zlib(cur, std.compress.deflate.Options.default()) ?? []
+            } else {
+                return []
+            }
+        }
+        return cur
+    }
+    []
+}
+
+// ---- ToUnicode CMap 解析 ----
+
+fn hex_val(c: u8) -> u64 {
+    if c >= 48 && c <= 57 {
+        return c.to_u64() - 48
+    }
+    if c >= 97 && c <= 102 {
+        return c.to_u64() - 87
+    }
+    if c >= 65 && c <= 70 {
+        return c.to_u64() - 55
+    }
+    999
+}
+
+fn parse_hex(s: str) -> u64 {
+    let v: u64 = 0
+    for i in 0..s.len() {
+        let h = hex_val(s.byte(i))
+        if h < 16 {
+            v = v * 16 + h
+        }
+    }
+    v
+}
+
+fn utf8_of(code: u64) -> str {
+    let bytes = []
+    if code < 128 {
+        bytes.push(code.to_u8())
+    } else if code < 2048 {
+        bytes.push((192 + code / 64).to_u8())
+        bytes.push((128 + code % 64).to_u8())
+    } else if code < 65536 {
+        bytes.push((224 + code / 4096).to_u8())
+        bytes.push((128 + (code / 64) % 64).to_u8())
+        bytes.push((128 + code % 64).to_u8())
+    } else {
+        bytes.push((240 + code / 262144).to_u8())
+        bytes.push((128 + (code / 4096) % 64).to_u8())
+        bytes.push((128 + (code / 64) % 64).to_u8())
+        bytes.push((128 + code % 64).to_u8())
+    }
+    std.text.from_utf8(bytes) ?? ""
+}
+
+// 提取文本中所有 <HEX> 串
+fn hex_strings(text: str) -> Vec<str> {
+    let out = []
+    let i: u64 = 0
+    while i < text.len() {
+        if text.byte(i) == 60 {
+            let j = text.find_from(">", i) ?? text.len()
+            if j > i + 1 && j - i < 200 {
+                out.push(text[i + 1..j].clone())
+            }
+            i = j + 1
+        } else {
+            i += 1
+        }
+    }
+    out
+}
+
+fn parse_cmap(text: str, mut map: Map<u64, str>) {
+    // bfchar: <CID> <UNI> 成对；bfrange: <A> <B> <C> 三元
+    let in_range = false
+    for line in text.lines() {
+        if line.contains("beginbfrange") {
+            in_range = true
+        }
+        if line.contains("endbfrange") {
+            in_range = false
+        }
+        let hexes = hex_strings(line)
+        if in_range && hexes.len() >= 3 {
+            let a = parse_hex(hexes[0])
+            let b = parse_hex(hexes[1])
+            let c = parse_hex(hexes[2])
+            if b >= a && b - a < 10000 {
+                for cid in a..=b {
+                    map.insert(cid, utf8_of(c + (cid - a)))
+                }
+            }
+        } else if hexes.len() == 2 {
+            let cid = parse_hex(hexes[0])
+            let uni = hexes[1]
+            if uni.len() == 4 {
+                map.insert(cid, utf8_of(parse_hex(uni)))
+            } else if uni.len() == 8 {
+                // 代理对或双码点：取后四位近似
+                map.insert(cid, utf8_of(parse_hex(uni[4..8])))
+            }
+        }
+    }
+}
+
+// 内容流文本解码：hex 串按 2 字节 CID 映射
+fn decode_content(text: str, map: Map<u64, str>, mut stats: Vec<u64>) -> str {
+    let out = ""
+    for h in hex_strings(text) {
+        let i: u64 = 0
+        while i + 4 <= h.len() {
+            let cid = parse_hex(h[i..i + 4])
+            let ch = map.lookup(cid)
+            if ch is .Some(s) {
+                out.push(s)
+                stats[0] += 1
+            } else {
+                out.push("�")
+                stats[1] += 1
+            }
+            i += 4
+        }
+    }
+    out
+}
+
+fn add(mut findings: Vec<Finding>, level: str, msg: str) {
+    findings.push(Finding { level: level.clone(), msg: msg.clone() })
+}
+
+pub fn check_pdf(data: [u8]) -> Report fails { pdf.Error } {
+    let doc = pdf.parse_doc(data)?
+    let pages = pdf.collect_pages(data, mut doc)?
+    let findings: Vec<Finding> = []
+    let fonts: Vec<FontInfo> = []
+
+    // A4 页面
+    let bad_box: u64 = 0
+    for i in 0..pages.len() {
+        let b = pdf.page_box(data, mut doc, pages[i])?
+        if b is .Some(box) {
+            let dw = box.width - 595.28
+            let dh = box.height - 841.89
+            if dw > 2.0 || dw < -2.0 || dh > 2.0 || dh < -2.0 {
+                bad_box += 1
+            }
+        } else {
+            bad_box += 1
+        }
+    }
+    if bad_box == 0 {
+        add(mut findings, "PASS", "全部 ${pages.len()} 页为 A4 (595.28x841.89pt)")
+    } else {
+        add(mut findings, "FAIL", "$bad_box 页不是 A4 尺寸")
+    }
+
+    // 字体扫描 + 流收集
+    let cmap = Map.new<u64, str>()
+    let content_by_obj = Map.new<u64, str>()
+        for n in 1..doc.declared_size {
+        let r = try pdf.get_obj(data, mut doc, n.to_u32())
+        if r is .Ok(id) {
+            let obj = pdf.arena_get(doc.arena, id)
+            if obj is .Dict { start, len } {
+                let type_id = dict_val(data, doc, id, "Type")
+                let is_font = false
+                if type_id is .Some(tid) {
+                    if name_of(data, doc, tid) == "Font" {
+                        is_font = true
+                    }
+                }
+                if is_font {
+                    let base = ""
+                    let base_id = dict_val(data, doc, id, "BaseFont")
+                    if base_id is .Some(bid) {
+                        base = name_of(data, doc, bid)
+                    }
+                    let subtype = ""
+                    let sub_id = dict_val(data, doc, id, "Subtype")
+                    if sub_id is .Some(sid) {
+                        subtype = name_of(data, doc, sid)
+                    }
+                    if subtype == "Type0" || subtype == "Type1" || subtype == "TrueType" {
+                        let embedded = false
+                        let desc_id = dict_val(data, doc, id, "DescendantFonts")
+                        if desc_id is .Some(did) {
+                            for item in array_items(doc, resolve(data, mut doc, did)) {
+                                let cid_font = resolve(data, mut doc, item)
+                                let fd = dict_val(data, doc, cid_font, "FontDescriptor")
+                                if fd is .Some(fdid) {
+                                    let fdesc = resolve(data, mut doc, fdid)
+                                    if dict_val(data, doc, fdesc, "FontFile").is_some() || dict_val(data, doc, fdesc, "FontFile2").is_some() || dict_val(data, doc, fdesc, "FontFile3").is_some() {
+                                        embedded = true
+                                    }
+                                }
+                            }
+                        }
+                        let fd2 = dict_val(data, doc, id, "FontDescriptor")
+                        if fd2 is .Some(fdid2) {
+                            let fdesc2 = resolve(data, mut doc, fdid2)
+                            if dict_val(data, doc, fdesc2, "FontFile").is_some() || dict_val(data, doc, fdesc2, "FontFile2").is_some() || dict_val(data, doc, fdesc2, "FontFile3").is_some() {
+                                embedded = true
+                            }
+                        }
+                        fonts.push(FontInfo { base: base, subtype: subtype, embedded: embedded, has_tounicode: dict_val(data, doc, id, "ToUnicode").is_some() })
+                    }
+                }
+            }
+            if obj is .Stream { dict, data_src, data_start, data_len } {
+                let decoded = decode_stream(data, mut doc, id)
+                if decoded.len() > 0 {
+                    let text = std.text.from_utf8(decoded) ?? ""
+                    if text.contains("beginbfchar") || text.contains("beginbfrange") {
+                        parse_cmap(text, mut cmap)
+                    } else if text.contains("TJ") || text.contains("Tj") {
+                        content_by_obj.insert(n, text)
+                    }
+                }
+            }
+        }
+    }
+    for i in 0..fonts.len() {
+        let f = fonts[i]
+        let emb = if f.embedded { "已嵌入" } else { "未嵌入" }
+        let tu = if f.has_tounicode { "有ToUnicode" } else { "无ToUnicode" }
+        let level = if f.embedded { "PASS" } else { "FAIL" }
+        add(mut findings, level, "字体 ${f.base} (${f.subtype}) $emb，$tu")
+    }
+
+    // 逐页文本
+    let stats: Vec<u64> = [0, 0]
+    let page_texts: Vec<str> = []
+    for i in 0..pages.len() {
+        let page_id = pdf.get_obj(data, mut doc, pages[i].obj_num)?
+        let text = ""
+        let contents = dict_val(data, doc, page_id, "Contents")
+        if contents is .Some(cid) {
+            let rid = resolve(data, mut doc, cid)
+            let obj = pdf.arena_get(doc.arena, rid)
+            if obj is .Array { start, len } {
+                for item in array_items(doc, rid) {
+                    let num = ref_num(doc, item)
+                    let raw = content_by_obj.lookup(num)
+                    if raw is .Some(s) {
+                        text.push(decode_content(s, cmap, mut stats))
+                    }
+                }
+            } else {
+                let num = ref_num(doc, cid)
+                let raw = content_by_obj.lookup(num)
+                if raw is .Some(s) {
+                    text.push(decode_content(s, cmap, mut stats))
+                }
+            }
+        }
+        page_texts.push(text)
+    }
+    let full = ""
+    for t in page_texts {
+        full.push(t)
+        full.push("\n")
+    }
+    let cjk_count: u64 = 0
+    for i in 0..full.len() {
+        let b = full.byte(i)
+        if b >= 228 && b <= 233 {
+            cjk_count += 1
+        }
+    }
+    let cjk_ok = cjk_count > 100
+    if cjk_ok {
+        add(mut findings, "PASS", "文本提取：映射 ${stats[0]} 字，未映射 ${stats[1]} 字")
+    } else {
+        add(mut findings, "WARN", "文本提取受限：映射 ${stats[0]} 字，未映射 ${stats[1]} 字（无 ToUnicode 的 CFF 字体中文无法映射，文本类检查降级）")
+    }
+
+    // 书签结构顺序：参考文献 -> 附录 -> 发表论文说明 -> 致谢
+    let outlines = pdf.read_outlines(data, mut doc, pages)?
+    let pos_ref: i64 = -1
+    let pos_app: i64 = -1
+    let pos_pub: i64 = -1
+    let pos_ack: i64 = -1
+    for i in 0..outlines.len() {
+        let t = outlines[i].title.replace(" ", "")
+        if t.contains("参考文献") && pos_ref < 0 {
+            pos_ref = i.to_i64()
+        }
+        if t.contains("附录") && pos_app < 0 {
+            pos_app = i.to_i64()
+        }
+        if t.contains("发表论文") && pos_pub < 0 {
+            pos_pub = i.to_i64()
+        }
+        if t.contains("致谢") && pos_ack < 0 {
+            pos_ack = i.to_i64()
+        }
+    }
+    if pos_ref >= 0 && pos_app > pos_ref && pos_pub > pos_app && pos_ack > pos_pub {
+        add(mut findings, "PASS", "书签结构顺序：参考文献→附录→发表论文说明→致谢")
+    } else if pos_ref >= 0 && pos_app > pos_ref && pos_ack > pos_app && pos_pub < 0 {
+        add(mut findings, "WARN", "书签无“发表论文和参加科研情况说明”（本科论文可无，硕博应有）")
+    } else {
+        add(mut findings, "FAIL", "书签结构顺序异常（参考文献=$pos_ref 附录=$pos_app 发表论文=$pos_pub 致谢=$pos_ack）")
+    }
+
+    // 必备部分（文本）
+    let required = ["独创性声明", "摘要", "目录", "参考文献", "附录", "致谢"]
+    for kw in required {
+        if full.contains(kw) {
+            add(mut findings, "PASS", "必备部分存在：$kw")
+        } else if cjk_ok {
+            add(mut findings, "FAIL", "必备部分缺失：$kw")
+        } else {
+            add(mut findings, "WARN", "必备部分无法验证（文本受限）：$kw")
+        }
+    }
+    // 扉页字段
+    let title_fields = ["中图分类号", "UDC", "学校代码", "密级", "答辩委员会"]
+    for kw in title_fields {
+        if full.contains(kw) {
+            add(mut findings, "PASS", "扉页字段存在：$kw")
+        } else if cjk_ok {
+            add(mut findings, "FAIL", "扉页字段缺失：$kw")
+        } else {
+            add(mut findings, "WARN", "扉页字段无法验证（文本受限）：$kw")
+        }
+    }
+    // 学位一致性：扉页与页眉学位名冲突
+    let has_phd = full.contains("博士学位论文")
+    let has_master = full.contains("硕士学位论文")
+    if has_phd && has_master {
+        add(mut findings, "FAIL", "学位名不一致：文中同时出现“博士学位论文”与“硕士学位论文”（疑似扉页与入口学位不符）")
+    } else if has_phd || has_master {
+        add(mut findings, "PASS", "学位名一致")
+    } else if cjk_ok {
+        add(mut findings, "WARN", "未检出学位名（博士/硕士学位论文）")
+    }
+    // 页眉：偶数页应含天津大学X士学位论文
+    let header_hits: u64 = 0
+    for i in 0..page_texts.len() {
+        if page_texts[i].contains("天津大学") && page_texts[i].contains("学位论文") {
+            header_hits += 1
+        }
+    }
+    if header_hits > 2 {
+        add(mut findings, "PASS", "页眉“天津大学…学位论文”出现于 $header_hits 页")
+    } else if cjk_ok {
+        add(mut findings, "WARN", "页眉“天津大学…学位论文”仅出现于 $header_hits 页")
+    } else {
+        add(mut findings, "WARN", "页眉无法验证（文本受限）")
+    }
+    // 关键词个数 3-7
+    let kw_pos = try full.find("关键词")
+    if kw_pos is .Ok(p) {
+        let end = if p + 900 < full.len() { p + 900 } else { full.len() }
+        let seg = full[p..end].clone()
+        let count: u64 = 1
+        for i in 0..seg.len() {
+            let c = seg.byte(i)
+            if c == 44 || c == 59 {
+                count += 1
+            }
+        }
+        // 中文逗号/顿号为三字节，按子串计数
+        let cn = seg.split("，").len() - 1 + seg.split("、").len() - 1
+        let total = count + cn
+        if total >= 3 && total <= 9 {
+            add(mut findings, "PASS", "关键词约 $total 个（规范 3-7，含中英两组估算）")
+        } else {
+            add(mut findings, "WARN", "关键词估算 $total 个，规范要求 3-7")
+        }
+    } else if cjk_ok {
+        add(mut findings, "FAIL", "未检出关键词")
+    }
+    // 参考文献序号连续
+    let ref_pos = try full.find("参考文献")
+    if ref_pos is .Ok(p) {
+        let tail = full[p..full.len()].clone()
+        let found: Vec<u64> = []
+        for n in 1..60 {
+            if tail.contains("[$n]") {
+                found.push(n)
+            }
+        }
+        if found.len() > 0 {
+            let max_n = found[found.len() - 1]
+            if found.len() == max_n {
+                add(mut findings, "PASS", "参考文献序号 [1]..[$max_n] 连续")
+            } else {
+                add(mut findings, "WARN", "参考文献序号检出 ${found.len()} 条，最大 [$max_n]，可能不连续或提取不全")
+            }
+        } else if cjk_ok {
+            add(mut findings, "WARN", "参考文献后未检出 [n] 序号")
+        }
+    }
+
+    Report { pages: pages.len(), fonts: fonts, findings: findings, mapped_chars: stats[0], unmapped_chars: stats[1] }
+}
