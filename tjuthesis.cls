@@ -101,36 +101,47 @@
 % 字体设置
 % 仓库自带 AdobeSong/AdobeKai/TimesNewRoman；黑体优先使用系统黑体，
 % 否则回退到 TeX Live 自带的 Fandol 字体，保证各个平台均可编译。
+% 注意：回退链按 TrueType 轮廓优先排序。xdvipdfmx 只为 TrueType 轮廓
+% 字体生成 ToUnicode CMap；CFF 轮廓的 Adobe/Fandol 中文字体生成的 PDF
+% 无 ToUnicode，中文不可复制/检索（图书馆存档全文检索受影响）。
+% 故宋体优先 SimSun / 文鼎 gbsn00lp.ttf，楷体优先 KaiTi / gkai00mp.ttf，
+% 黑体优先 SimHei / NotoSansCJK ttc，CFF 字体只作最后回退。
 % ---------------------------------------------------------------------------
 \newcommand{\tju@declaresong}[1]{%
   \setCJKmainfont[AutoFakeBold=2]{#1}%
   \setCJKmonofont[AutoFakeBold=2]{#1}%
   \setCJKfamilyfont{zhsong}[AutoFakeBold=2]{#1}%
 }
-\IfFontExistsTF{AdobeSong.otf}
-  {\tju@declaresong{AdobeSong.otf}}
-  {\IfFontExistsTF{SimSun}
-    {\tju@declaresong{SimSun}}
-    {\tju@declaresong{FandolSong-Regular.otf}}}
+\IfFontExistsTF{SimSun}
+  {\tju@declaresong{SimSun}}
+  {\IfFontExistsTF{gbsn00lp.ttf}
+    {\tju@declaresong{gbsn00lp.ttf}}
+    {\IfFontExistsTF{AdobeSong.otf}
+      {\tju@declaresong{AdobeSong.otf}}
+      {\tju@declaresong{FandolSong-Regular.otf}}}}
 
 \newcommand{\tju@declarehei}[1]{%
   \setCJKsansfont[AutoFakeBold=2]{#1}%
   \setCJKfamilyfont{zhhei}[AutoFakeBold=2]{#1}%
 }
-\IfFontExistsTF{AdobeHeiti.otf}
-  {\tju@declarehei{AdobeHeiti.otf}}
-  {\IfFontExistsTF{SimHei}
-    {\tju@declarehei{SimHei}}
-    {\tju@declarehei{FandolHei-Regular.otf}}}
+\IfFontExistsTF{SimHei}
+  {\tju@declarehei{SimHei}}
+  {\IfFontExistsTF{NotoSansCJK-Regular.ttc}
+    {\tju@declarehei{NotoSansCJK-Regular.ttc}}
+    {\IfFontExistsTF{AdobeHeiti.otf}
+      {\tju@declarehei{AdobeHeiti.otf}}
+      {\tju@declarehei{FandolHei-Regular.otf}}}}
 
 \newcommand{\tju@declarekai}[1]{%
   \setCJKfamilyfont{zhkai}[AutoFakeBold=2]{#1}%
 }
-\IfFontExistsTF{AdobeKai.otf}
-  {\tju@declarekai{AdobeKai.otf}}
-  {\IfFontExistsTF{KaiTi}
-    {\tju@declarekai{KaiTi}}
-    {\tju@declarekai{FandolKai-Regular.otf}}}
+\IfFontExistsTF{KaiTi}
+  {\tju@declarekai{KaiTi}}
+  {\IfFontExistsTF{gkai00mp.ttf}
+    {\tju@declarekai{gkai00mp.ttf}}
+    {\IfFontExistsTF{AdobeKai.otf}
+      {\tju@declarekai{AdobeKai.otf}}
+      {\tju@declarekai{FandolKai-Regular.otf}}}}
 
 \IfFontExistsTF{TimesNewRoman.otf}
   {\setmainfont{TimesNewRoman.otf}[AutoFakeBold=2]}
