@@ -177,14 +177,14 @@
     backend=biber,
     natbib=true,
     style=gb7714-2015,
-    gbnamefmt=lowercase
+    gbnamefmt=quanpin
   ]{biblatex}
 \else
   \RequirePackage[
     backend=biber,
     natbib=true,
     style=gb7714-2005,
-    gbnamefmt=lowercase,
+    gbnamefmt=quanpin,
     gbmedium=false,
     doi=false
   ]{biblatex}
