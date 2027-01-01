@@ -1,6 +1,0 @@
-Package {
-    name: "tjuthesis_checker"
-    version: "0.1.0"
-    entry: "tjuthesis_checker.main"
-    deps: [Dep { name: "pdf", source: .Blood }]
-}
